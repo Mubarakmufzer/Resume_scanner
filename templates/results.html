@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Results — ResumeAI</title>
+    <meta name="description" content="AI resume screening results ranked by match score." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+
+<body>
+
+    <div class="bg-orbs">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="orb orb-3"></div>
+    </div>
+
+    <header class="navbar">
+        <div class="nav-inner">
+            <div class="logo">
+                <span class="logo-icon">🤖</span>
+                <span>Resume<strong>AI</strong></span>
+            </div>
+            <nav class="nav-links">
+                <a href="/">Home</a>
+                <form action="/clear" method="POST" style="display:inline;">
+                    <button type="submit" class="btn btn-outline btn-sm">🔄 New Analysis</button>
+                </form>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        <!-- Results Header -->
+        <section class="results-hero">
+            <h1>Screening <span class="gradient-text">Results</span></h1>
+            <p class="hero-sub">{{ candidates|length }} candidate{{ 's' if candidates|length != 1 else '' }} analyzed
+                and ranked by AI match score</p>
+
+            <!-- Summary Stats -->
+            <div class="stats-row">
+                <div class="stat-card">
+                    <div class="stat-num">{{ candidates|length }}</div>
+                    <div class="stat-label">Candidates</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-num">{{ candidates[0].score }}%</div>
+                    <div class="stat-label">Top Score</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-num">{{ jd_skills|length }}</div>
+                    <div class="stat-label">Skills Required</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-num">
+                        {% set avg = (candidates | map(attribute='score') | list | sum / candidates|length) | round(1)
+                        %}
+                        {{ avg }}%
+                    </div>
+                    <div class="stat-label">Avg Match</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- JD Skills -->
+        {% if jd_skills %}
+        <section class="jd-skills-section">
+            <div class="jd-skills-card">
+                <h3>📋 Skills Detected in Job Description</h3>
+                <div class="skills-tags">
+                    {% for skill in jd_skills %}
+                    <span class="skill-tag jd-skill">{{ skill }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+        </section>
+        {% endif %}
+
+        <!-- Candidate Cards -->
+        <section class="candidates-section">
+            {% for candidate in candidates %}
+            <div class="candidate-card {{ candidate.label_class }}" style="animation-delay: {{ loop.index0 * 0.1 }}s">
+
+                <!-- Rank Badge -->
+                <div class="rank-badge">
+                    {% if loop.index == 1 %}🥇{% elif loop.index == 2 %}🥈{% elif loop.index == 3 %}🥉{% else %}#{{
+                    loop.index }}{% endif %}
+                </div>
+
+                <div class="candidate-inner">
+                    <!-- Score Ring -->
+                    <div class="score-ring-wrapper">
+                        <svg class="score-ring" viewBox="0 0 120 120">
+                            <circle class="ring-bg" cx="60" cy="60" r="50" />
+                            <circle class="ring-fill ring-{{ candidate.label_class }}" cx="60" cy="60" r="50"
+                                stroke-dasharray="{{ (candidate.score / 100 * 314.16) | round(2) }} 314.16"
+                                stroke-dashoffset="0" />
+                        </svg>
+                        <div class="score-text">
+                            <span class="score-num">{{ candidate.score }}%</span>
+                            <span class="score-sub">match</span>
+                        </div>
+                    </div>
+
+                    <!-- Info -->
+                    <div class="candidate-info">
+                        <div class="candidate-header">
+                            <h2 class="candidate-name">{{ candidate.name }}</h2>
+                            <span class="match-badge badge-{{ candidate.label_class }}">{{ candidate.label }}</span>
+                        </div>
+
+                        <p class="preview-text">{{ candidate.preview }}</p>
+
+                        <!-- Matched Skills -->
+                        {% if candidate.matched_skills %}
+                        <div class="skills-section">
+                            <h4>✅ Matched Skills <span class="count-pill">{{ candidate.matched_skills|length }}</span>
+                            </h4>
+                            <div class="skills-tags">
+                                {% for skill in candidate.matched_skills[:12] %}
+                                <span class="skill-tag matched">{{ skill }}</span>
+                                {% endfor %}
+                                {% if candidate.matched_skills|length > 12 %}
+                                <span class="skill-tag more">+{{ candidate.matched_skills|length - 12 }} more</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        <!-- Skills to Add Recommendation -->
+                        {% if candidate.missing_skills %}
+                        <div class="add-skills-box">
+                            <div class="add-skills-header">
+                                <span class="add-skills-icon">💡</span>
+                                <div>
+                                    <h4 class="add-skills-title">Skills to Add to Your Resume</h4>
+                                    <p class="add-skills-sub">Adding these <strong>{{ candidate.missing_skills|length
+                                            }}</strong> skill{{ 's' if candidate.missing_skills|length != 1 else '' }}
+                                        will significantly boost your match score for this role.</p>
+                                </div>
+                                <span class="add-skills-count">+{{ candidate.missing_skills|length }}</span>
+                            </div>
+                            <div class="skills-tags add-skills-tags">
+                                {% for skill in candidate.missing_skills %}
+                                <span class="skill-tag add-skill">{{ skill }}</span>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% else %}
+                        <div class="add-skills-box add-skills-complete">
+                            <span class="add-skills-icon">🎯</span>
+                            <p>Great news — this resume covers all detected skills from the job description!</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </section>
+
+        <!-- Action buttons -->
+        <div class="results-actions">
+            <form action="/clear" method="POST">
+                <button type="submit" class="btn btn-primary">🔄 Screen New Resumes</button>
+            </form>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <p>ResumeAI &copy; 2026 — Built with Python &amp; Flask</p>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+
+</html>
